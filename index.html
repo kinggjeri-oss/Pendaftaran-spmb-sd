@@ -1,0 +1,1084 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>SPMB SD Negeri Harapan Bangsa - Sistem Zonasi</title>
+    <!-- Tailwind CSS -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    <!-- Google Fonts -->
+    <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@300;400;500;600;700;800&display=swap" rel="stylesheet">
+    <!-- FontAwesome Icons -->
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+    <!-- Leaflet Map CSS -->
+    <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css" integrity="sha256-p4NxAoJBhIIN+hmNHrzRCf9tD/miZyoHS5obTRR9BMY=" crossorigin=""/>
+    
+    <style>
+        body {
+            font-family: 'Plus Jakarta Sans', sans-serif;
+            background-color: #f8fafc;
+        }
+        #map {
+            height: 340px;
+            border-radius: 12px;
+            z-index: 10;
+        }
+    </style>
+</head>
+<body class="text-slate-800 min-h-screen flex flex-col">
+
+    <!-- Header Navigation -->
+    <header class="bg-white border-b border-slate-150 sticky top-0 z-50 shadow-sm">
+        <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
+            <div class="flex justify-between h-20 items-center">
+                <div class="flex items-center gap-3">
+                    <div class="w-12 h-12 bg-emerald-600 rounded-xl flex items-center justify-center text-white shadow-md shadow-emerald-200">
+                        <i class="fa-solid fa-school text-2xl"></i>
+                    </div>
+                    <div>
+                        <h1 class="text-xl font-bold text-slate-900 leading-tight">SDN Harapan Bangsa</h1>
+                        <p class="text-xs text-emerald-600 font-semibold tracking-wider uppercase">Pendaftaran Online & Zonasi</p>
+                    </div>
+                </div>
+                
+                <!-- Desktop Nav -->
+                <nav class="hidden md:flex items-center gap-2">
+                    <button onclick="switchTab('daftar')" id="nav-daftar" class="px-4 py-2 rounded-lg text-sm font-semibold transition-all bg-emerald-50 text-emerald-700">
+                        <i class="fa-solid fa-user-plus mr-2"></i>Formulir Daftar
+                    </button>
+                    <button onclick="switchTab('pendaftar')" id="nav-pendaftar" class="px-4 py-2 rounded-lg text-sm font-semibold transition-all text-slate-600 hover:bg-slate-100">
+                        <i class="fa-solid fa-list-check mr-2"></i>Data Pendaftar
+                    </button>
+                    <button onclick="switchTab('info')" id="nav-info" class="px-4 py-2 rounded-lg text-sm font-semibold transition-all text-slate-600 hover:bg-slate-100">
+                        <i class="fa-solid fa-circle-info mr-2"></i>Info Zonasi
+                    </button>
+                </nav>
+            </div>
+        </div>
+    </header>
+
+    <!-- Mobile Nav Bar (Bottom) -->
+    <div class="md:hidden fixed bottom-0 left-0 right-0 bg-white border-t border-slate-200 z-50 py-2 px-4 shadow-lg flex justify-around">
+        <button onclick="switchTab('daftar')" id="m-nav-daftar" class="flex flex-col items-center gap-1 text-xs font-bold text-emerald-600">
+            <i class="fa-solid fa-user-plus text-lg"></i>
+            <span>Daftar</span>
+        </button>
+        <button onclick="switchTab('pendaftar')" id="m-nav-pendaftar" class="flex flex-col items-center gap-1 text-xs font-bold text-slate-400">
+            <i class="fa-solid fa-list-check text-lg"></i>
+            <span>Pendaftar</span>
+        </button>
+        <button onclick="switchTab('info')" id="m-nav-info" class="flex flex-col items-center gap-1 text-xs font-bold text-slate-400">
+            <i class="fa-solid fa-circle-info text-lg"></i>
+            <span>Informasi</span>
+        </button>
+    </div>
+
+    <!-- Main Content -->
+    <main class="flex-grow max-w-7xl w-full mx-auto px-4 sm:px-6 lg:px-8 py-8 mb-20 md:mb-8">
+        
+        <!-- Alerts & Toast Notifications Container -->
+        <div id="toast-container" class="fixed top-5 right-5 z-50 space-y-3"></div>
+
+        <!-- TAB 1: FORM PENDAFTARAN -->
+        <div id="tab-daftar" class="tab-content transition-opacity duration-300">
+            <div class="grid grid-cols-1 lg:grid-cols-3 gap-8">
+                
+                <!-- Left and Middle Column: Form -->
+                <div class="lg:col-span-2 bg-white rounded-2xl border border-slate-200 p-6 md:p-8 shadow-sm">
+                    <div class="border-b border-slate-100 pb-5 mb-6">
+                        <span class="bg-emerald-100 text-emerald-800 text-xs font-bold px-3 py-1 rounded-full uppercase tracking-wider">Tahun Ajaran 2026/2027</span>
+                        <h2 class="text-2xl font-bold text-slate-900 mt-2">Formulir Pendaftaran Siswa Baru</h2>
+                        <p class="text-slate-500 text-sm mt-1">Lengkapi data diri calon siswa, unggah foto, dan tentukan lokasi rumah untuk koordinat zonasi.</p>
+                    </div>
+
+                    <!-- Peringatan Keamanan Lokasi HTTPS/HTTP Info Box -->
+                    <div id="http-warning" class="hidden mb-6 p-4 bg-amber-50 border border-amber-200 rounded-xl text-amber-800 text-xs flex gap-3 items-start">
+                        <i class="fa-solid fa-triangle-exclamation text-amber-600 text-lg mt-0.5"></i>
+                        <div>
+                            <span class="font-bold block mb-1">Peringatan Protokol Keamanan (HTTP)</span>
+                            Situs ini tidak berjalan di koneksi aman HTTPS. Browser modern secara otomatis memblokir sensor lokasi GPS (Geolocation) demi privasi Anda. 
+                            <strong class="block mt-1 text-amber-950">Solusi: Gunakan fitur pencarian alamat manual atau geser pin merah pada peta secara manual ke atap rumah Anda.</strong>
+                        </div>
+                    </div>
+
+                    <form id="registrationForm" onsubmit="handleFormSubmit(event)" class="space-y-6">
+                        <!-- Section 1: Data Pribadi -->
+                        <div>
+                            <h3 class="text-base font-bold text-slate-800 flex items-center gap-2 mb-4">
+                                <span class="w-7 h-7 bg-emerald-100 text-emerald-700 rounded-full flex items-center justify-center text-xs font-bold">1</span>
+                                Identitas Calon Siswa
+                            </h3>
+                            <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
+                                <div>
+                                    <label class="block text-xs font-semibold text-slate-600 uppercase tracking-wider mb-2" for="nama_lengkap">Nama Lengkap Siswa *</label>
+                                    <input type="text" id="nama_lengkap" required placeholder="Masukkan nama sesuai akta lahir" class="w-full px-4 py-3 rounded-xl border border-slate-200 focus:outline-none focus:ring-2 focus:ring-emerald-500 focus:border-transparent transition-all">
+                                </div>
+                                <div>
+                                    <label class="block text-xs font-semibold text-slate-600 uppercase tracking-wider mb-2" for="nik">NIK Calon Siswa *</label>
+                                    <input type="text" id="nik" required pattern="[0-9]{16}" placeholder="16 Digit Nomor Induk Kependudukan" class="w-full px-4 py-3 rounded-xl border border-slate-200 focus:outline-none focus:ring-2 focus:ring-emerald-500 focus:border-transparent transition-all">
+                                </div>
+                                <div>
+                                    <label class="block text-xs font-semibold text-slate-600 uppercase tracking-wider mb-2" for="tempat_lahir">Tempat Lahir *</label>
+                                    <input type="text" id="tempat_lahir" required placeholder="Contoh: Bandar Lampung" class="w-full px-4 py-3 rounded-xl border border-slate-200 focus:outline-none focus:ring-2 focus:ring-emerald-500 focus:border-transparent transition-all">
+                                </div>
+                                <div>
+                                    <label class="block text-xs font-semibold text-slate-600 uppercase tracking-wider mb-2" for="tanggal_lahir">Tanggal Lahir *</label>
+                                    <input type="date" id="tanggal_lahir" required class="w-full px-4 py-3 rounded-xl border border-slate-200 focus:outline-none focus:ring-2 focus:ring-emerald-500 focus:border-transparent transition-all">
+                                </div>
+                                <div>
+                                    <label class="block text-xs font-semibold text-slate-600 uppercase tracking-wider mb-2" for="jenis_kelamin">Jenis Kelamin *</label>
+                                    <select id="jenis_kelamin" required class="w-full px-4 py-3 rounded-xl border border-slate-200 focus:outline-none focus:ring-2 focus:ring-emerald-500 focus:border-transparent transition-all bg-white">
+                                        <option value="">Pilih Jenis Kelamin</option>
+                                        <option value="Laki-laki">Laki-laki</option>
+                                        <option value="Perempuan">Perempuan</option>
+                                    </select>
+                                </div>
+                                <div>
+                                    <label class="block text-xs font-semibold text-slate-600 uppercase tracking-wider mb-2" for="nama_ortu">Nama Orang Tua / Wali *</label>
+                                    <input type="text" id="nama_ortu" required placeholder="Nama lengkap Ibu / Ayah / Wali" class="w-full px-4 py-3 rounded-xl border border-slate-200 focus:outline-none focus:ring-2 focus:ring-emerald-500 focus:border-transparent transition-all">
+                                </div>
+                                <div class="md:col-span-2">
+                                    <label class="block text-xs font-semibold text-slate-600 uppercase tracking-wider mb-2" for="no_hp">No. WhatsApp Orang Tua (Aktif) *</label>
+                                    <div class="relative">
+                                        <span class="absolute inset-y-0 left-0 flex items-center pl-4 text-slate-400 font-semibold">+62</span>
+                                        <input type="tel" id="no_hp" required placeholder="8xxxxxxxxxx" class="w-full pl-14 pr-4 py-3 rounded-xl border border-slate-200 focus:outline-none focus:ring-2 focus:ring-emerald-500 focus:border-transparent transition-all">
+                                    </div>
+                                </div>
+                            </div>
+                        </div>
+
+                        <hr class="border-slate-100">
+
+                        <!-- Section 2: Unggah Foto -->
+                        <div>
+                            <h3 class="text-base font-bold text-slate-800 flex items-center gap-2 mb-4">
+                                <span class="w-7 h-7 bg-emerald-100 text-emerald-700 rounded-full flex items-center justify-center text-xs font-bold">2</span>
+                                Dokumen & Foto Calon Siswa
+                            </h3>
+                            
+                            <div class="grid grid-cols-1 md:grid-cols-3 gap-6">
+                                <div class="md:col-span-1 flex flex-col items-center justify-center border-2 border-dashed border-slate-200 rounded-2xl p-4 bg-slate-50 relative group">
+                                    <input type="file" id="foto_siswa" accept="image/*" class="absolute inset-0 w-full h-full opacity-0 cursor-pointer" onchange="previewImage(event)" required>
+                                    
+                                    <!-- Photo Placeholder/Preview -->
+                                    <div id="photo-preview-placeholder" class="text-center py-4">
+                                        <div class="w-16 h-16 bg-slate-200 rounded-full flex items-center justify-center mx-auto mb-2 text-slate-500 group-hover:bg-emerald-100 group-hover:text-emerald-600 transition-all">
+                                            <i class="fa-regular fa-image text-2xl"></i>
+                                        </div>
+                                        <span class="text-xs font-semibold text-slate-500 block">Pilih Foto Siswa</span>
+                                        <span class="text-[10px] text-slate-400 block mt-1">Format JPG/PNG (Maks. 2MB)</span>
+                                    </div>
+
+                                    <div id="photo-preview-container" class="hidden w-full h-full flex-col items-center justify-center">
+                                        <img id="photo-img" src="" alt="Pratinjau Foto" class="w-24 h-24 object-cover rounded-xl border-2 border-emerald-500 shadow-md">
+                                        <button type="button" onclick="resetPhoto(event)" class="mt-2 text-xs text-red-500 font-semibold hover:underline">Hapus Foto</button>
+                                    </div>
+                                </div>
+
+                                <div class="md:col-span-2 flex flex-col justify-center space-y-2">
+                                    <h4 class="text-sm font-semibold text-slate-800">Ketentuan Unggah Foto:</h4>
+                                    <ul class="text-xs text-slate-500 space-y-1 list-disc list-inside">
+                                        <li>Foto formal berwarna dengan latar belakang merah atau biru.</li>
+                                        <li>Wajah terlihat jelas (tidak memakai kacamata hitam/topi).</li>
+                                        <li>File foto sangat penting untuk verifikasi kartu ujian masuk & kartu zonasi.</li>
+                                    </ul>
+                                </div>
+                            </div>
+                        </div>
+
+                        <hr class="border-slate-100">
+
+                        <!-- Section 3: Alamat & Lokasi Zonasi -->
+                        <div>
+                            <div class="flex flex-col md:flex-row justify-between items-start md:items-center gap-3 mb-4">
+                                <h3 class="text-base font-bold text-slate-800 flex items-center gap-2">
+                                    <span class="w-7 h-7 bg-emerald-100 text-emerald-700 rounded-full flex items-center justify-center text-xs font-bold">3</span>
+                                    Alamat & Lokasi Tempat Tinggal
+                                </h3>
+                                <button type="button" onclick="detectUserLocation()" class="w-full md:w-auto px-4 py-2 bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-bold rounded-lg flex items-center justify-center gap-2 shadow-sm transition-all">
+                                    <i class="fa-solid fa-location-crosshairs"></i> Dapatkan Lokasi Saya (GPS)
+                                </button>
+                            </div>
+
+                            <p class="text-xs text-slate-500 mb-3">
+                                <i class="fa-solid fa-circle-info text-emerald-600 mr-1"></i>
+                                Jika pencarian GPS otomatis gagal/ditolak, Anda dapat mengetik lokasi Anda di kotak pencarian alamat di bawah ini untuk menggeser peta secara otomatis.
+                            </p>
+
+                            <!-- BARU: Pencarian Alamat Manual -->
+                            <div class="flex gap-2 mb-4">
+                                <div class="relative flex-grow">
+                                    <i class="fa-solid fa-magnifying-glass-location absolute left-3.5 top-1/2 -translate-y-1/2 text-slate-400"></i>
+                                    <input type="text" id="addr-search-input" placeholder="Ketik nama jalan / kelurahan / kecamatan Anda..." class="w-full pl-10 pr-4 py-2.5 text-sm rounded-xl border border-slate-200 focus:outline-none focus:ring-2 focus:ring-emerald-500 focus:border-transparent transition-all">
+                                </div>
+                                <button type="button" onclick="searchAddress()" class="px-5 py-2.5 bg-slate-800 hover:bg-slate-900 text-white text-xs font-bold rounded-xl transition-all flex items-center gap-1.5 shadow-sm">
+                                    <i class="fa-solid fa-magnifying-glass"></i> Cari
+                                </button>
+                            </div>
+
+                            <div class="grid grid-cols-1 md:grid-cols-3 gap-6">
+                                <div class="md:col-span-2">
+                                    <div id="map" class="shadow-inner border border-slate-200"></div>
+                                </div>
+
+                                <div class="bg-slate-50 p-5 rounded-2xl border border-slate-150 space-y-4 flex flex-col justify-between">
+                                    <div>
+                                        <h4 class="text-sm font-bold text-slate-800 mb-3 flex items-center gap-2">
+                                            <i class="fa-solid fa-chart-simple text-emerald-600"></i> Status Zonasi Real-time
+                                        </h4>
+                                        
+                                        <!-- Real-time Zone info indicator -->
+                                        <div class="space-y-3">
+                                            <div>
+                                                <span class="text-[10px] uppercase font-semibold text-slate-400 block tracking-wider">Jarak ke Sekolah</span>
+                                                <span id="zone-distance" class="text-2xl font-extrabold text-slate-700">0.00 km</span>
+                                            </div>
+
+                                            <div>
+                                                <span class="text-[10px] uppercase font-semibold text-slate-400 block tracking-wider">Status Kelayakan</span>
+                                                <div class="mt-1">
+                                                    <span id="zone-badge" class="inline-flex items-center px-3 py-1 rounded-full text-xs font-bold bg-slate-200 text-slate-600">
+                                                        <i class="fa-solid fa-hourglass-start mr-1.5 animate-pulse"></i> Belum Ditentukan
+                                                    </span>
+                                                </div>
+                                            </div>
+                                        </div>
+                                    </div>
+
+                                    <div class="pt-3 border-t border-slate-200 space-y-2">
+                                        <div>
+                                            <span class="text-[10px] uppercase font-semibold text-slate-400 block tracking-wider">Lintang (Latitude)</span>
+                                            <input type="text" id="latitude" readonly required class="w-full px-3 py-1.5 text-xs rounded-lg border border-slate-200 bg-slate-100 font-mono text-slate-600" placeholder="Belum dideteksi">
+                                        </div>
+                                        <div>
+                                            <span class="text-[10px] uppercase font-semibold text-slate-400 block tracking-wider">Bujur (Longitude)</span>
+                                            <input type="text" id="longitude" readonly required class="w-full px-3 py-1.5 text-xs rounded-lg border border-slate-200 bg-slate-100 font-mono text-slate-600" placeholder="Belum dideteksi">
+                                        </div>
+                                    </div>
+                                </div>
+                            </div>
+
+                            <div class="mt-4">
+                                <label class="block text-xs font-semibold text-slate-600 uppercase tracking-wider mb-2" for="alamat_lengkap">Alamat Lengkap Rumah *</label>
+                                <textarea id="alamat_lengkap" required rows="3" placeholder="Nama Jalan, No. Rumah, RT/RW, Dusun/Kelurahan, Kecamatan, Kabupaten/Kota" class="w-full px-4 py-3 rounded-xl border border-slate-200 focus:outline-none focus:ring-2 focus:ring-emerald-500 focus:border-transparent transition-all"></textarea>
+                            </div>
+                        </div>
+
+                        <!-- Submit Button -->
+                        <div class="pt-4">
+                            <button type="submit" class="w-full py-4 bg-emerald-600 hover:bg-emerald-700 text-white font-bold rounded-xl shadow-lg shadow-emerald-200 hover:shadow-emerald-300 transition-all flex items-center justify-center gap-2 text-base">
+                                <i class="fa-solid fa-paper-plane"></i> Kirim Formulir Pendaftaran
+                            </button>
+                        </div>
+                    </form>
+                </div>
+
+                <!-- Right Column: Sidebar info -->
+                <div class="space-y-6">
+                    <!-- Sekolah Target Card -->
+                    <div class="bg-gradient-to-br from-emerald-800 to-emerald-950 text-white p-6 rounded-2xl shadow-lg relative overflow-hidden">
+                        <div class="absolute right-[-20px] bottom-[-20px] opacity-10 text-9xl">
+                            <i class="fa-solid fa-school"></i>
+                        </div>
+                        <span class="bg-emerald-500 text-white text-[10px] font-bold px-2.5 py-1 rounded-full uppercase tracking-widest">Titik Sekolah Pusat</span>
+                        <h3 class="text-xl font-bold mt-3">SDN Harapan Bangsa</h3>
+                        <p class="text-emerald-200 text-xs mt-1">Jl. Pendidikan No. 45, Kecamatan Sukadamai</p>
+                        
+                        <div class="mt-6 space-y-3 border-t border-emerald-700/50 pt-4 text-xs text-emerald-100">
+                            <div class="flex items-center gap-3">
+                                <div class="w-8 h-8 rounded-lg bg-emerald-700/50 flex items-center justify-center">
+                                    <i class="fa-solid fa-location-dot text-emerald-300"></i>
+                                </div>
+                                <div>
+                                    <p class="text-[10px] text-emerald-400 font-semibold uppercase">Koordinat Sekolah</p>
+                                    <p class="font-mono text-white">-6.2088, 106.8456</p>
+                                </div>
+                            </div>
+                            <div class="flex items-center gap-3">
+                                <div class="w-8 h-8 rounded-lg bg-emerald-700/50 flex items-center justify-center">
+                                    <i class="fa-solid fa-circle-nodes text-emerald-300"></i>
+                                </div>
+                                <div>
+                                    <p class="text-[10px] text-emerald-400 font-semibold uppercase">Batas Maksimal Zonasi</p>
+                                    <p class="font-semibold text-white">3.00 Kilometer</p>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+
+                    <!-- Panduan Dokumen Card -->
+                    <div class="bg-white p-6 rounded-2xl border border-slate-200 shadow-sm">
+                        <h3 class="text-sm font-bold text-slate-800 flex items-center gap-2 mb-3">
+                            <i class="fa-solid fa-circle-exclamation text-amber-500 text-base"></i> Syarat Kelulusan Zonasi
+                        </h3>
+                        <p class="text-xs text-slate-500 leading-relaxed">
+                            Berdasarkan Peraturan Kemendikbudristek, penentuan kelulusan seleksi PPDB Jalur Zonasi didasarkan pada:
+                        </p>
+                        <div class="mt-4 space-y-3">
+                            <div class="flex gap-2">
+                                <span class="text-emerald-600 font-bold text-xs">1.</span>
+                                <p class="text-xs text-slate-600"><strong class="text-slate-800">Keakuratan Koordinat:</strong> Kesesuaian antara alamat KTP/Kartu Keluarga dengan koordinat GPS rumah yang didaftarkan.</p>
+                            </div>
+                            <div class="flex gap-2">
+                                <span class="text-emerald-600 font-bold text-xs">2.</span>
+                                <p class="text-xs text-slate-600"><strong class="text-slate-800">Prioritas Jarak Terdekat:</strong> Calon siswa yang memiliki tempat tinggal paling dekat dari sekolah diprioritaskan terlebih dahulu jika kuota penuh.</p>
+                            </div>
+                            <div class="flex gap-2">
+                                <span class="text-emerald-600 font-bold text-xs">3.</span>
+                                <p class="text-xs text-slate-600"><strong class="text-slate-800">Usia Calon Siswa:</strong> Sesuai aturan usia minimal 6 tahun pada tanggal 1 Juli 2026.</p>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+
+            </div>
+        </div>
+
+        <!-- TAB 2: DATA PENDAFTAR -->
+        <div id="tab-pendaftar" class="tab-content hidden transition-opacity duration-300">
+            <div class="bg-white rounded-2xl border border-slate-200 p-6 shadow-sm">
+                <div class="flex flex-col md:flex-row justify-between items-start md:items-center gap-4 border-b border-slate-100 pb-5 mb-6">
+                    <div>
+                        <h2 class="text-2xl font-bold text-slate-900">Data Pendaftar Sementara</h2>
+                        <p class="text-slate-500 text-sm mt-1">Daftar calon siswa yang telah mengunggah koordinat lokasi dan mengirimkan berkas.</p>
+                    </div>
+                    <div class="flex flex-wrap items-center gap-2">
+                        <div class="relative">
+                            <i class="fa-solid fa-magnifying-glass absolute left-3 top-1/2 -translate-y-1/2 text-slate-400 text-sm"></i>
+                            <input type="text" id="search-input" oninput="filterPendaftar()" placeholder="Cari nama / NIK..." class="pl-9 pr-4 py-2 w-52 md:w-64 rounded-xl border border-slate-200 text-sm focus:outline-none focus:ring-2 focus:ring-emerald-500 transition-all">
+                        </div>
+                        <button onclick="clearAllData()" class="px-4 py-2 bg-rose-50 hover:bg-rose-100 text-rose-600 rounded-xl text-sm font-semibold transition-all flex items-center gap-1.5">
+                            <i class="fa-regular fa-trash-can"></i> Hapus Semua
+                        </button>
+                    </div>
+                </div>
+
+                <!-- Stats summary bar -->
+                <div class="grid grid-cols-2 md:grid-cols-4 gap-4 mb-6">
+                    <div class="bg-slate-50 p-4 rounded-xl border border-slate-150 text-center">
+                        <span class="text-xs font-semibold text-slate-500 block uppercase">Total Pendaftar</span>
+                        <span id="stat-total" class="text-2xl font-extrabold text-slate-800">0</span>
+                    </div>
+                    <div class="bg-emerald-50 p-4 rounded-xl border border-emerald-100 text-center">
+                        <span class="text-xs font-semibold text-emerald-600 block uppercase">Dalam Zona (&lt;3km)</span>
+                        <span id="stat-dalam" class="text-2xl font-extrabold text-emerald-700">0</span>
+                    </div>
+                    <div class="bg-amber-50 p-4 rounded-xl border border-amber-100 text-center">
+                        <span class="text-xs font-semibold text-amber-600 block uppercase">Luar Zona (&ge;3km)</span>
+                        <span id="stat-luar" class="text-2xl font-extrabold text-amber-700">0</span>
+                    </div>
+                    <div class="bg-sky-50 p-4 rounded-xl border border-sky-100 text-center">
+                        <span class="text-xs font-semibold text-sky-600 block uppercase">Rata-rata Jarak</span>
+                        <span id="stat-avg" class="text-2xl font-extrabold text-sky-700">0.00 km</span>
+                    </div>
+                </div>
+
+                <!-- Responsive Table/Card View -->
+                <div class="overflow-x-auto rounded-xl border border-slate-150">
+                    <table class="w-full text-left border-collapse">
+                        <thead>
+                            <tr class="bg-slate-50 text-slate-600 uppercase text-[10px] tracking-wider font-semibold border-b border-slate-150">
+                                <th class="py-4 px-6">Siswa</th>
+                                <th class="py-4 px-6">Kontak Orang Tua</th>
+                                <th class="py-4 px-6 text-center">Status Zonasi & Jarak</th>
+                                <th class="py-4 px-6">Lokasi / Alamat</th>
+                                <th class="py-4 px-6 text-center">Aksi</th>
+                            </tr>
+                        </thead>
+                        <tbody id="pendaftar-list" class="divide-y divide-slate-100">
+                            <!-- Dynamic Content Loaded by JS -->
+                        </tbody>
+                    </table>
+                </div>
+
+                <!-- No Data State -->
+                <div id="no-data-state" class="hidden text-center py-16">
+                    <div class="w-16 h-16 bg-slate-100 rounded-full flex items-center justify-center mx-auto mb-4 text-slate-400">
+                        <i class="fa-solid fa-folder-open text-2xl"></i>
+                    </div>
+                    <h3 class="text-lg font-bold text-slate-800">Belum ada data pendaftar</h3>
+                    <p class="text-slate-500 text-sm mt-1">Silakan melakukan pendaftaran terlebih dahulu melalui menu Formulir Daftar.</p>
+                </div>
+            </div>
+        </div>
+
+        <!-- TAB 3: INFORMASI ZONASI -->
+        <div id="tab-info" class="tab-content hidden transition-opacity duration-300">
+            <div class="bg-white rounded-2xl border border-slate-200 p-6 md:p-8 shadow-sm max-w-4xl mx-auto">
+                <div class="border-b border-slate-100 pb-5 mb-6 text-center">
+                    <h2 class="text-2xl font-bold text-slate-900">Ketentuan & Alur Seleksi Jalur Zonasi</h2>
+                    <p class="text-slate-500 text-sm mt-1">Panduan lengkap mengenai seleksi penerimaan murid baru SD Negeri Harapan Bangsa.</p>
+                </div>
+
+                <div class="space-y-8">
+                    <!-- Steps/Timeline -->
+                    <div class="relative border-l-2 border-emerald-100 pl-6 ml-4 space-y-8">
+                        <div class="relative">
+                            <span class="absolute -left-[35px] top-0 w-6 h-6 bg-emerald-600 rounded-full text-white flex items-center justify-center text-[10px] font-bold ring-4 ring-emerald-50">1</span>
+                            <h4 class="text-base font-bold text-slate-800">Isi Formulir & Validasi Koordinat GPS</h4>
+                            <p class="text-sm text-slate-500 mt-1">Calon peserta mengisi data diri lengkap, mengunggah pas foto terbaru, dan membagikan lokasi GPS akurat rumah tinggalnya menggunakan modul peta online.</p>
+                        </div>
+                        <div class="relative">
+                            <span class="absolute -left-[35px] top-0 w-6 h-6 bg-emerald-600 rounded-full text-white flex items-center justify-center text-[10px] font-bold ring-4 ring-emerald-50">2</span>
+                            <h4 class="text-base font-bold text-slate-800">Verifikasi Berkas Fisik</h4>
+                            <p class="text-sm text-slate-500 mt-1">Orang tua membawa fotokopi Kartu Keluarga, Akta Kelahiran asli, KTP Orang Tua, dan Bukti Cetak Pendaftaran ke SDN Harapan Bangsa untuk divalidasi dengan data GPS.</p>
+                        </div>
+                        <div class="relative">
+                            <span class="absolute -left-[35px] top-0 w-6 h-6 bg-emerald-600 rounded-full text-white flex items-center justify-center text-[10px] font-bold ring-4 ring-emerald-50">3</span>
+                            <h4 class="text-base font-bold text-slate-800">Perangkingan Jarak & Usia</h4>
+                            <p class="text-sm text-slate-500 mt-1">Sistem akan secara otomatis menyusun urutan calon pendaftar mulai dari jarak terdekat ke sekolah (maksimal radius 3.00 km). Jika ada jarak yang persis sama, prioritas diberikan kepada anak yang usianya lebih tua.</p>
+                        </div>
+                        <div class="relative">
+                            <span class="absolute -left-[35px] top-0 w-6 h-6 bg-emerald-600 rounded-full text-white flex items-center justify-center text-[10px] font-bold ring-4 ring-emerald-50">4</span>
+                            <h4 class="text-base font-bold text-slate-800">Pengumuman Kelulusan</h4>
+                            <p class="text-sm text-slate-500 mt-1">Hasil kelulusan akan diumumkan secara transparan di situs resmi atau papan pengumuman sekolah pada jadwal yang telah ditentukan.</p>
+                        </div>
+                    </div>
+
+                    <!-- FAQ Grid -->
+                    <div class="bg-slate-50 p-6 rounded-2xl border border-slate-150">
+                        <h3 class="text-base font-bold text-slate-800 mb-4 flex items-center gap-2">
+                            <i class="fa-regular fa-comments text-emerald-600 text-lg"></i> Tanya Jawab (FAQ)
+                        </h3>
+                        <div class="grid grid-cols-1 md:grid-cols-2 gap-6 text-sm">
+                            <div>
+                                <h5 class="font-bold text-slate-800">Bagaimana jika HP saya tidak bisa GPS?</h5>
+                                <p class="text-slate-500 mt-1">Anda bisa mengetik alamat secara lengkap, dan memindahkan tanda pin merah di peta secara manual tepat ke atap rumah Anda.</p>
+                            </div>
+                            <div>
+                                <h5 class="font-bold text-slate-800">Bagaimana jika saya berdomisili di luar radius 3 km?</h5>
+                                <p class="text-slate-500 mt-1">Status kelayakan Anda akan ditandai sebagai "Luar Zona". Namun Anda tetap dapat mendaftar jika kuota sekolah masih mencukupi.</p>
+                            </div>
+                            <div>
+                                <h5 class="font-bold text-slate-800">Apakah harus menyetor Kartu Keluarga baru?</h5>
+                                <p class="text-slate-500 mt-1">Kartu Keluarga harus diterbitkan paling singkat 1 (satu) tahun sebelum tanggal pendaftaran PPDB dimulai.</p>
+                            </div>
+                            <div>
+                                <h5 class="font-bold text-slate-800">Berapa biaya pendaftaran?</h5>
+                                <p class="text-slate-500 mt-1">Penerimaan Siswa Baru melalui Jalur Zonasi di SDN Harapan Bangsa sepenuhnya gratis dan bebas biaya pendaftaran.</p>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+    </main>
+
+    <!-- FOOTER -->
+    <footer class="bg-white border-t border-slate-200 py-6 mt-auto">
+        <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 text-center text-xs text-slate-400 space-y-1">
+            <p>&copy; 2026 SD Negeri Harapan Bangsa. Hak Cipta Dilindungi Undang-Undang.</p>
+            <p>Sistem PPDB Berbasis Geospasial & Zonasi Akurat.</p>
+        </div>
+    </footer>
+
+    <!-- RECEIPT MODAL -->
+    <div id="receipt-modal" class="fixed inset-0 bg-slate-900/60 backdrop-blur-sm flex items-center justify-center p-4 z-50 hidden">
+        <div class="bg-white w-full max-w-lg rounded-2xl shadow-2xl overflow-hidden transform scale-95 transition-all duration-300">
+            
+            <div class="bg-emerald-700 text-white p-6 relative">
+                <button onclick="closeReceiptModal()" class="absolute right-4 top-4 text-emerald-200 hover:text-white transition-all text-xl">
+                    <i class="fa-solid fa-xmark"></i>
+                </button>
+                <div class="flex items-center gap-3">
+                    <div class="w-10 h-10 bg-emerald-800 rounded-lg flex items-center justify-center text-white">
+                        <i class="fa-solid fa-circle-check text-xl"></i>
+                    </div>
+                    <div>
+                        <h3 class="text-lg font-bold">Pendaftaran Berhasil!</h3>
+                        <p class="text-xs text-emerald-200">Kartu Tanda Terima Pendaftaran PPDB</p>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Receipt Content -->
+            <div id="receipt-content" class="p-6 space-y-5 text-sm max-h-[70vh] overflow-y-auto">
+                <!-- Dynamic Content Here -->
+            </div>
+
+            <!-- Receipt Footer Action Buttons -->
+            <div class="bg-slate-50 p-4 border-t border-slate-100 flex gap-2">
+                <button onclick="printReceipt()" class="flex-1 py-2.5 bg-emerald-600 hover:bg-emerald-700 text-white font-bold rounded-xl text-xs flex items-center justify-center gap-1.5 shadow transition-all">
+                    <i class="fa-solid fa-print"></i> Cetak Bukti
+                </button>
+                <button onclick="closeReceiptModal()" class="flex-1 py-2.5 bg-slate-200 hover:bg-slate-300 text-slate-700 font-bold rounded-xl text-xs transition-all">
+                    Selesai
+                </button>
+            </div>
+        </div>
+    </div>
+
+    <!-- Leaflet Map JS -->
+    <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js" integrity="sha256-20nQCchB9co0qIjJZRGuk2/Z9VM+kNiyxNV1lvTlZBo=" crossorigin=""></script>
+
+    <!-- App Scripts -->
+    <script>
+        // Default School Location: SDN Harapan Bangsa
+        const SCHOOL_LAT = -6.2088;
+        const SCHOOL_LNG = 106.8456;
+        const MAX_ZONASI_KM = 3.0; // max zone radius in KM
+
+        // App States
+        let map;
+        let schoolMarker;
+        let userMarker;
+        let selectedLocation = { lat: null, lng: null };
+        let studentPhotoBase64 = null;
+        let dbPendaftar = [];
+
+        window.onload = function() {
+            // Check HTTP vs HTTPS to warn user immediately
+            if (window.location.protocol !== 'https:' && window.location.hostname !== 'localhost' && window.location.hostname !== '127.0.0.1') {
+                document.getElementById('http-warning').classList.remove('hidden');
+            }
+
+            // Load mock database from localStorage
+            const savedData = localStorage.getItem('db_ppdb_sd');
+            if (savedData) {
+                dbPendaftar = JSON.parse(savedData);
+            } else {
+                dbPendaftar = getInitialMockData();
+                localStorage.setItem('db_ppdb_sd', JSON.stringify(dbPendaftar));
+            }
+
+            // Init Map and Render Lists
+            initMap();
+            renderPendaftarList();
+            updateDashboardStats();
+        };
+
+        // Initialize Map
+        function initMap() {
+            map = L.map('map').setView([SCHOOL_LAT, SCHOOL_LNG], 14);
+
+            L.tileLayer('https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png', {
+                attribution: '&copy; OpenStreetMap contributors'
+            }).addTo(map);
+
+            // Custom School Icon
+            const schoolIcon = L.icon({
+                iconUrl: 'https://raw.githubusercontent.com/pointhi/leaflet-color-markers/master/img/marker-icon-2x-green.png',
+                shadowUrl: 'https://cdnjs.cloudflare.com/ajax/libs/leaflet/0.7.7/images/marker-shadow.png',
+                iconSize: [25, 41],
+                iconAnchor: [12, 41],
+                popupAnchor: [1, -34],
+                shadowSize: [41, 41]
+            });
+
+            schoolMarker = L.marker([SCHOOL_LAT, SCHOOL_LNG], { icon: schoolIcon }).addTo(map);
+            schoolMarker.bindPopup(`
+                <div class="text-xs">
+                    <p class="font-extrabold text-slate-800 text-sm">SDN Harapan Bangsa</p>
+                    <p class="text-emerald-600 font-bold">Pusat Titik Acuan Zonasi</p>
+                </div>
+            `).openPopup();
+
+            // Draw Zonasi Limits (Circle 3 km)
+            L.circle([SCHOOL_LAT, SCHOOL_LNG], {
+                color: '#059669',
+                fillColor: '#10b981',
+                fillOpacity: 0.1,
+                radius: MAX_ZONASI_KM * 1000
+            }).addTo(map);
+
+            // Draggable User Pin
+            const userIcon = L.icon({
+                iconUrl: 'https://raw.githubusercontent.com/pointhi/leaflet-color-markers/master/img/marker-icon-2x-red.png',
+                shadowUrl: 'https://cdnjs.cloudflare.com/ajax/libs/leaflet/0.7.7/images/marker-shadow.png',
+                iconSize: [25, 41],
+                iconAnchor: [12, 41],
+                popupAnchor: [1, -34],
+                shadowSize: [41, 41]
+            });
+
+            const initialUserLat = SCHOOL_LAT + 0.004;
+            const initialUserLng = SCHOOL_LNG + 0.004;
+            
+            userMarker = L.marker([initialUserLat, initialUserLng], {
+                icon: userIcon,
+                draggable: true
+            }).addTo(map);
+
+            userMarker.bindPopup('<p class="text-xs font-bold text-slate-800">Geser pin ini tepat ke lokasi rumah Anda</p>').openPopup();
+
+            updateCoordinates(initialUserLat, initialUserLng);
+
+            // Listen to drag event
+            userMarker.on('dragend', function (e) {
+                const position = userMarker.getLatLng();
+                updateCoordinates(position.lat, position.lng);
+            });
+
+            // Click map event to place pin
+            map.on('click', function(e) {
+                userMarker.setLatLng(e.latlng);
+                updateCoordinates(e.latlng.lat, e.latlng.lng);
+            });
+        }
+
+        // Detect User Location (GPS)
+        function detectUserLocation() {
+            if (!navigator.geolocation) {
+                showToast('Fitur GPS tidak didukung oleh browser Anda.', 'error');
+                return;
+            }
+
+            showToast('Meminta akses koordinat GPS...', 'info');
+
+            navigator.geolocation.getCurrentPosition(
+                function(position) {
+                    const lat = position.coords.latitude;
+                    const lng = position.coords.longitude;
+                    
+                    userMarker.setLatLng([lat, lng]);
+                    map.setView([lat, lng], 16);
+                    
+                    updateCoordinates(lat, lng);
+                    showToast('Lokasi GPS berhasil didapatkan!', 'success');
+                },
+                function(error) {
+                    let errorMsg = 'Gagal mengakses GPS. Browser menolak akses secara langsung.';
+                    
+                    // Detail error message & Education
+                    switch(error.code) {
+                        case error.PERMISSION_DENIED:
+                            errorMsg = 'Akses lokasi ditolak. Silakan aktifkan izin lokasi di pengaturan browser Anda atau cari alamat secara manual di bawah.';
+                            break;
+                        case error.POSITION_UNAVAILABLE:
+                            errorMsg = 'Lokasi GPS tidak terdeteksi pada perangkat Anda.';
+                            break;
+                        case error.TIMEOUT:
+                            errorMsg = 'Waktu permintaan lokasi habis.';
+                            break;
+                    }
+                    showToast(errorMsg, 'error');
+                    console.warn("Geolocation Error Code: " + error.code + " - " + error.message);
+                },
+                { enableHighAccuracy: true, timeout: 6000, maximumAge: 0 }
+            );
+        }
+
+        // BARU: Fungsi Cari Alamat Menggunakan Nominatim API (Free Geocoding)
+        async function searchAddress() {
+            const query = document.getElementById('addr-search-input').value.trim();
+            if (!query) {
+                showToast('Masukkan kata kunci alamat terlebih dahulu.', 'error');
+                return;
+            }
+
+            showToast('Mencari koordinat alamat...', 'info');
+
+            try {
+                const response = await fetch(`https://nominatim.openstreetmap.org/search?format=json&q=${encodeURIComponent(query)}&limit=1`);
+                const data = await response.json();
+
+                if (data && data.length > 0) {
+                    const lat = parseFloat(data[0].lat);
+                    const lng = parseFloat(data[0].lon);
+
+                    userMarker.setLatLng([lat, lng]);
+                    map.setView([lat, lng], 16);
+                    
+                    updateCoordinates(lat, lng);
+
+                    // Auto fill alamat textarea if still empty
+                    const addrField = document.getElementById('alamat_lengkap');
+                    if (!addrField.value.trim()) {
+                        addrField.value = data[0].display_name;
+                    }
+
+                    showToast('Lokasi alamat ditemukan dan pin berhasil digeser!', 'success');
+                } else {
+                    showToast('Alamat tidak ditemukan. Coba ketik nama jalan atau daerah yang lebih umum.', 'error');
+                }
+            } catch (err) {
+                showToast('Koneksi internet bermasalah saat mencari alamat.', 'error');
+                console.error(err);
+            }
+        }
+
+        // Update Coordinate fields & Calculate Distance
+        function updateCoordinates(lat, lng) {
+            selectedLocation.lat = parseFloat(lat.toFixed(6));
+            selectedLocation.lng = parseFloat(lng.toFixed(6));
+
+            document.getElementById('latitude').value = selectedLocation.lat;
+            document.getElementById('longitude').value = selectedLocation.lng;
+
+            const distance = calculateDistance(selectedLocation.lat, selectedLocation.lng, SCHOOL_LAT, SCHOOL_LNG);
+            const distElement = document.getElementById('zone-distance');
+            const badgeElement = document.getElementById('zone-badge');
+
+            distElement.innerText = `${distance.toFixed(2)} km`;
+
+            if (distance <= MAX_ZONASI_KM) {
+                badgeElement.className = "inline-flex items-center px-3 py-1 rounded-full text-xs font-bold bg-emerald-100 text-emerald-800";
+                badgeElement.innerHTML = `<i class="fa-solid fa-circle-check mr-1.5"></i> Masuk Zonasi (Layak)`;
+            } else {
+                badgeElement.className = "inline-flex items-center px-3 py-1 rounded-full text-xs font-bold bg-rose-100 text-rose-800";
+                badgeElement.innerHTML = `<i class="fa-solid fa-circle-xmark mr-1.5"></i> Luar Zonasi (Terlalu Jauh)`;
+            }
+        }
+
+        // Haversine Distance Calculation
+        function calculateDistance(lat1, lon1, lat2, lon2) {
+            const R = 6371; // Earth radius in KM
+            const dLat = (lat2 - lat1) * Math.PI / 180;
+            const dLon = (lon2 - lon1) * Math.PI / 180;
+            const a = Math.sin(dLat / 2) * Math.sin(dLat / 2) +
+                      Math.cos(lat1 * Math.PI / 180) * Math.cos(lat2 * Math.PI / 180) *
+                      Math.sin(dLon / 2) * Math.sin(dLon / 2);
+            const c = 2 * Math.atan2(Math.sqrt(a), Math.sqrt(1 - a));
+            return R * c;
+        }
+
+        // Foto preview upload handlers
+        function previewImage(event) {
+            const input = event.target;
+            if (input.files && input.files[0]) {
+                const reader = new FileReader();
+                reader.onload = function(e) {
+                    studentPhotoBase64 = e.target.result;
+                    document.getElementById('photo-preview-placeholder').classList.add('hidden');
+                    document.getElementById('photo-preview-container').classList.remove('hidden');
+                    document.getElementById('photo-img').src = studentPhotoBase64;
+                };
+                reader.readAsDataURL(input.files[0]);
+            }
+        }
+
+        function resetPhoto(event) {
+            event.preventDefault();
+            studentPhotoBase64 = null;
+            document.getElementById('foto_siswa').value = '';
+            document.getElementById('photo-preview-placeholder').classList.remove('hidden');
+            document.getElementById('photo-preview-container').classList.add('hidden');
+            document.getElementById('photo-img').src = '';
+        }
+
+        // Tab layout switcher
+        function switchTab(tabId) {
+            document.querySelectorAll('.tab-content').forEach(tab => {
+                tab.classList.add('hidden');
+            });
+            
+            document.querySelectorAll('nav text-slate-600, nav button, div.md\\:hidden button').forEach(btn => {
+                btn.className = btn.className.replace(/bg-emerald-50 text-emerald-700/g, 'text-slate-600 hover:bg-slate-100');
+                btn.className = btn.className.replace(/text-emerald-600/g, 'text-slate-400');
+            });
+
+            document.getElementById(`tab-${tabId}`).classList.remove('hidden');
+
+            const desktopNav = document.getElementById(`nav-${tabId}`);
+            if (desktopNav) {
+                desktopNav.className = "px-4 py-2 rounded-lg text-sm font-semibold transition-all bg-emerald-50 text-emerald-700";
+            }
+
+            const mobileNav = document.getElementById(`m-nav-${tabId}`);
+            if (mobileNav) {
+                mobileNav.className = "flex flex-col items-center gap-1 text-xs font-bold text-emerald-600";
+            }
+
+            if (tabId === 'daftar' && map) {
+                setTimeout(() => {
+                    map.invalidateSize();
+                }, 200);
+            }
+        }
+
+        // Submit form
+        function handleFormSubmit(event) {
+            event.preventDefault();
+
+            const nama = document.getElementById('nama_lengkap').value.trim();
+            const nik = document.getElementById('nik').value.trim();
+            const tempatLahir = document.getElementById('tempat_lahir').value.trim();
+            const tanggalLahir = document.getElementById('tanggal_lahir').value;
+            const gender = document.getElementById('jenis_kelamin').value;
+            const namaOrtu = document.getElementById('nama_ortu').value.trim();
+            const noHp = document.getElementById('no_hp').value.trim();
+            const alamat = document.getElementById('alamat_lengkap').value.trim();
+
+            if (!selectedLocation.lat || !selectedLocation.lng) {
+                showToast('Mohon tentukan lokasi koordinat rumah Anda pada peta.', 'error');
+                return;
+            }
+
+            if (!studentPhotoBase64) {
+                showToast('Mohon unggah foto resmi calon siswa terlebih dahulu.', 'error');
+                return;
+            }
+
+            const distance = calculateDistance(selectedLocation.lat, selectedLocation.lng, SCHOOL_LAT, SCHOOL_LNG);
+            const statusZonasi = distance <= MAX_ZONASI_KM ? 'Dalam Zona' : 'Luar Zona';
+            const registrationNumber = `PPDB-2026-${Math.floor(1000 + Math.random() * 9000)}`;
+
+            const registrationData = {
+                noRegistrasi: registrationNumber,
+                nama,
+                nik,
+                tempatLahir,
+                tanggalLahir,
+                gender,
+                namaOrtu,
+                noHp: `+62${noHp}`,
+                alamat,
+                foto: studentPhotoBase64,
+                koordinat: { ...selectedLocation },
+                jarak: parseFloat(distance.toFixed(3)),
+                status: statusZonasi,
+                tanggalDaftar: new Date().toLocaleDateString('id-ID', { day: 'numeric', month: 'long', year: 'numeric', hour: '2-digit', minute: '2-digit' })
+            };
+
+            dbPendaftar.unshift(registrationData);
+            localStorage.setItem('db_ppdb_sd', JSON.stringify(dbPendaftar));
+
+            showToast('Form pendaftaran sukses disimpan!', 'success');
+            openReceiptModal(registrationData);
+
+            document.getElementById('registrationForm').reset();
+            resetPhoto(event);
+            updateDashboardStats();
+            renderPendaftarList();
+        }
+
+        function openReceiptModal(data) {
+            const modal = document.getElementById('receipt-modal');
+            const content = document.getElementById('receipt-content');
+            const isDalamZona = data.status === 'Dalam Zona';
+
+            content.innerHTML = `
+                <div class="flex flex-col items-center border-b border-dashed border-slate-200 pb-5 mb-5">
+                    <img src="${data.foto}" alt="Siswa" class="w-24 h-24 object-cover rounded-xl border-4 border-slate-100 shadow-md mb-3">
+                    <span class="text-xs text-slate-400">NOMOR PENDAFTARAN</span>
+                    <strong class="text-xl font-extrabold text-slate-800 tracking-wider font-mono">${data.noRegistrasi}</strong>
+                    <span class="text-[10px] text-slate-400 mt-1">${data.tanggalDaftar}</span>
+                </div>
+
+                <div class="space-y-3">
+                    <div>
+                        <span class="text-[10px] uppercase font-bold text-slate-400 tracking-wider">Calon Siswa</span>
+                        <p class="font-bold text-slate-800 text-base">${data.nama}</p>
+                        <p class="text-xs text-slate-500">NIK: ${data.nik} | ${data.gender}</p>
+                    </div>
+
+                    <div class="grid grid-cols-2 gap-4">
+                        <div>
+                            <span class="text-[10px] uppercase font-bold text-slate-400 tracking-wider">TTL</span>
+                            <p class="font-semibold text-slate-800 text-xs">${data.tempatLahir}, ${formatTanggal(data.tanggalLahir)}</p>
+                        </div>
+                        <div>
+                            <span class="text-[10px] uppercase font-bold text-slate-400 tracking-wider">Orang Tua / Wali</span>
+                            <p class="font-semibold text-slate-800 text-xs">${data.namaOrtu}</p>
+                        </div>
+                    </div>
+
+                    <hr class="border-slate-100">
+
+                    <div class="grid grid-cols-2 gap-4 bg-slate-50 p-3.5 rounded-xl border border-slate-150">
+                        <div>
+                            <span class="text-[10px] uppercase font-bold text-slate-400 tracking-wider">Jarak ke Sekolah</span>
+                            <p class="font-bold text-slate-800 text-sm">${data.jarak.toFixed(2)} km</p>
+                        </div>
+                        <div>
+                            <span class="text-[10px] uppercase font-bold text-slate-400 tracking-wider">Status Zonasi</span>
+                            <div class="mt-0.5">
+                                <span class="inline-flex px-2 py-0.5 rounded text-[10px] font-bold ${isDalamZona ? 'bg-emerald-100 text-emerald-800' : 'bg-rose-100 text-rose-800'}">
+                                    ${data.status}
+                                </span>
+                            </div>
+                        </div>
+                    </div>
+
+                    <div>
+                        <span class="text-[10px] uppercase font-bold text-slate-400 tracking-wider block mb-0.5">Alamat Lengkap Rumah</span>
+                        <p class="text-xs text-slate-600 leading-relaxed">${data.alamat}</p>
+                        <span class="text-[10px] font-mono text-slate-400 mt-1 block"><i class="fa-solid fa-map-pin text-rose-500 mr-1"></i> ${data.koordinat.lat}, ${data.koordinat.lng}</span>
+                    </div>
+                </div>
+            `;
+            modal.classList.remove('hidden');
+        }
+
+        function closeReceiptModal() {
+            document.getElementById('receipt-modal').classList.add('hidden');
+        }
+
+        function printReceipt() {
+            const printContent = document.getElementById('receipt-content').innerHTML;
+            const printWindow = window.open('', '', 'height=600,width=800');
+            printWindow.document.write(`
+                <html>
+                <head>
+                    <title>Cetak Bukti Pendaftaran PPDB</title>
+                    <script src="https://cdn.tailwindcss.com"><\/script>
+                </head>
+                <body class="bg-white p-6">
+                    <div class="max-w-md mx-auto border border-slate-300 p-6 rounded-2xl">
+                        <div class="text-center pb-4 mb-4 border-b border-dashed border-slate-300">
+                            <h2 class="text-lg font-bold">SD NEGERI HARAPAN BANGSA</h2>
+                            <p class="text-xs text-slate-500">Bukti Pendaftaran Jalur Zonasi Online 2026</p>
+                        </div>
+                        ${printContent}
+                    </div>
+                    <script>window.onload = function() { window.print(); }<\/script>
+                <\/html>
+            `);
+            printWindow.document.close();
+        }
+
+        function renderPendaftarList() {
+            const listContainer = document.getElementById('pendaftar-list');
+            const noDataState = document.getElementById('no-data-state');
+
+            if (dbPendaftar.length === 0) {
+                listContainer.innerHTML = '';
+                noDataState.classList.remove('hidden');
+                return;
+            }
+
+            noDataState.classList.add('hidden');
+            listContainer.innerHTML = '';
+
+            dbPendaftar.forEach((item, index) => {
+                const isDalamZona = item.status === 'Dalam Zona';
+                const row = document.createElement('tr');
+                row.className = "hover:bg-slate-50/50 transition-colors";
+                row.innerHTML = `
+                    <td class="py-4 px-6">
+                        <div class="flex items-center gap-3">
+                            <img src="${item.foto}" alt="Foto" class="w-11 h-11 object-cover rounded-lg border border-slate-200">
+                            <div>
+                                <span class="font-bold text-slate-800 text-sm block">${item.nama}</span>
+                                <span class="text-xs text-slate-400 font-mono">${item.noRegistrasi}</span>
+                            </div>
+                        </div>
+                    </td>
+                    <td class="py-4 px-6 text-sm text-slate-600">
+                        <div>
+                            <p class="font-medium text-slate-800">${item.namaOrtu}</p>
+                            <span class="text-xs text-slate-400">${item.noHp}</span>
+                        </div>
+                    </td>
+                    <td class="py-4 px-6 text-center">
+                        <span class="inline-flex px-2.5 py-1 rounded-full text-xs font-bold ${isDalamZona ? 'bg-emerald-50 text-emerald-700' : 'bg-rose-50 text-rose-700'}">
+                            ${item.status} (${item.jarak.toFixed(2)} km)
+                        </span>
+                    </td>
+                    <td class="py-4 px-6 text-xs text-slate-500 max-w-xs truncate">
+                        <p class="text-slate-700">${item.alamat}</p>
+                    </td>
+                    <td class="py-4 px-6 text-center">
+                        <div class="flex items-center justify-center gap-1.5">
+                            <button onclick="viewPendaftar(${index})" class="w-8 h-8 rounded-lg bg-emerald-50 hover:bg-emerald-100 text-emerald-600 flex items-center justify-center text-xs"><i class="fa-solid fa-eye"></i></button>
+                            <button onclick="deleteSingleData(${index})" class="w-8 h-8 rounded-lg bg-rose-50 hover:bg-rose-100 text-rose-600 flex items-center justify-center text-xs"><i class="fa-regular fa-trash-can"></i></button>
+                        </div>
+                    </td>
+                `;
+                listContainer.appendChild(row);
+            });
+        }
+
+        function filterPendaftar() {
+            const query = document.getElementById('search-input').value.toLowerCase().trim();
+            const rows = document.querySelectorAll('#pendaftar-list tr');
+            rows.forEach(row => {
+                if (row.innerText.toLowerCase().includes(query)) {
+                    row.classList.remove('hidden');
+                } else {
+                    row.classList.add('hidden');
+                }
+            });
+        }
+
+        function viewPendaftar(index) {
+            openReceiptModal(dbPendaftar[index]);
+        }
+
+        function deleteSingleData(index) {
+            if (confirm(`Hapus pendaftaran "${dbPendaftar[index].nama}"?`)) {
+                dbPendaftar.splice(index, 1);
+                localStorage.setItem('db_ppdb_sd', JSON.stringify(dbPendaftar));
+                showToast('Data pendaftaran berhasil dihapus.', 'success');
+                renderPendaftarList();
+                updateDashboardStats();
+            }
+        }
+
+        function clearAllData() {
+            if (confirm('Hapus seluruh data pendaftaran sementara?')) {
+                dbPendaftar = [];
+                localStorage.setItem('db_ppdb_sd', JSON.stringify(dbPendaftar));
+                showToast('Seluruh data berhasil dibersihkan.', 'success');
+                renderPendaftarList();
+                updateDashboardStats();
+            }
+        }
+
+        function updateDashboardStats() {
+            const total = dbPendaftar.length;
+            const dalamZona = dbPendaftar.filter(item => item.status === 'Dalam Zona').length;
+            const luarZona = total - dalamZona;
+            let totalJarak = 0;
+            dbPendaftar.forEach(item => totalJarak += item.jarak);
+            const avgJarak = total > 0 ? (totalJarak / total).toFixed(2) : '0.00';
+
+            document.getElementById('stat-total').innerText = total;
+            document.getElementById('stat-dalam').innerText = dalamZona;
+            document.getElementById('stat-luar').innerText = luarZona;
+            document.getElementById('stat-avg').innerText = `${avgJarak} km`;
+        }
+
+        function formatTanggal(dateStr) {
+            if (!dateStr) return '';
+            return new Date(dateStr).toLocaleDateString('id-ID', { day: 'numeric', month: 'long', year: 'numeric' });
+        }
+
+        function showToast(message, type = 'success') {
+            const container = document.getElementById('toast-container');
+            const toast = document.createElement('div');
+            let bgClass = 'bg-emerald-600';
+            let icon = '<i class="fa-solid fa-circle-check"></i>';
+            if (type === 'error') {
+                bgClass = 'bg-rose-600';
+                icon = '<i class="fa-solid fa-circle-exclamation"></i>';
+            } else if (type === 'info') {
+                bgClass = 'bg-slate-800';
+                icon = '<i class="fa-solid fa-circle-info"></i>';
+            }
+
+            toast.className = `${bgClass} text-white flex items-center gap-3 px-5 py-3 rounded-xl shadow-xl text-xs font-semibold tracking-wide transition-all duration-300 transform translate-y-2 opacity-0`;
+            toast.innerHTML = `${icon} <span>${message}</span>`;
+            container.appendChild(toast);
+
+            setTimeout(() => { toast.classList.remove('translate-y-2', 'opacity-0'); }, 10);
+            setTimeout(() => {
+                toast.classList.add('opacity-0', 'translate-y-[-10px]');
+                setTimeout(() => { toast.remove(); }, 300);
+            }, 4500);
+        }
+
+        function getInitialMockData() {
+            return [
+                {
+                    noRegistrasi: "PPDB-2026-1102",
+                    nama: "Andini Putri Lestari",
+                    nik: "3273010101190001",
+                    tempatLahir: "Bandar Lampung",
+                    tanggalLahir: "2019-05-12",
+                    gender: "Perempuan",
+                    namaOrtu: "Siti Rahmawati",
+                    noHp: "+6281234567890",
+                    alamat: "Gg. Mawar Indah No. 12, Sukadamai",
+                    foto: "https://images.unsplash.com/photo-1595152772835-219674b2a8a6?auto=format&fit=crop&q=80&w=200",
+                    koordinat: { lat: -6.2052, lng: 106.8480 },
+                    jarak: 0.47,
+                    status: "Dalam Zona",
+                    tanggalDaftar: "11 Juni 2026, 09:12"
+                }
+            ];
+        }
+    </script>
+</body>
+</html>
